@@ -1,11 +1,13 @@
+using System.Collections;
 using UnityEngine;
 
 public class SpawnManager : MonoBehaviour
 {
     public Transform spawnPoint;
     public GameObject obstaclePrefab;
+    Coroutine releaseObs;
 
-    void Start()
+    public void StartSpawn()
     {
         InvokeRepeating(nameof(Spawn), 0, 2f);
     }
@@ -17,13 +19,19 @@ public class SpawnManager : MonoBehaviour
         bool isGameOver = player.GetComponent<PlayerController>().gameOver;
         if (isGameOver)
         {
+            StopCoroutine(releaseObs);
             return;
         }
 
-        Instantiate(
-            obstaclePrefab,
-            spawnPoint.position,
-            obstaclePrefab.transform.rotation
-        );
+        int randomIndex = Random.Range(0, 3);
+        var obstacle = ObstacleObjectPool.instance.Acquire(randomIndex);
+        obstacle.transform.SetPositionAndRotation(spawnPoint.position, Quaternion.identity);
+        releaseObs = StartCoroutine(ReleaseObstacle(obstacle, randomIndex, 3f));
+    }
+
+    IEnumerator ReleaseObstacle(GameObject obstacle, int obstacleType, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        ObstacleObjectPool.instance.Release(obstacle, obstacleType);
     }
 }
